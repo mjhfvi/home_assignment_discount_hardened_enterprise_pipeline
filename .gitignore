@@ -4,3 +4,4 @@
 gitleaks-report.json
 *.pem
 .env
+.venv/**
