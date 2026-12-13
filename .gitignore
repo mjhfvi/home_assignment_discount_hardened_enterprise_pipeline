@@ -1,0 +1,6 @@
+**/__pycache__/*
+**/.terraform/*
+.talismanrc
+gitleaks-report.json
+*.pem
+.env
