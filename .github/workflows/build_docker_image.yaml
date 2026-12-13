@@ -1,0 +1,141 @@
+---
+name: Docker Image Build and Push to GitHub Container Registry (GHCR)
+on:
+  workflow_call:
+    inputs:
+      ENVIRONMENT:
+        description: Kubernetes Environment to Deploy to
+        required: true
+        # default: ""
+        type: string
+      DOCKER_NO_CACHE:
+        description: Docker Build Cache Usage
+        required: true
+        default: true
+        type: string
+      OS_FROM:
+        description: Base OS for Docker Image
+        required: true
+        type: string
+        default: '3.13'
+      INSTALL_APT_TOOLS:
+        description: install apt tools in docker image
+        required: false
+        type: string
+        # default: ""
+      TOKEN_GITHUB_PACKAGES_REGISTRY_USER:
+        description: GitHub Packages Registry User
+        required: true
+        type: string
+      DOCKER_FILE:
+        description: Dockerfile to use for building the Docker Image
+        required: false
+        type: string
+        default: dockerfile
+jobs:
+  build-push-docker-image:
+    runs-on: ubuntu-latest
+    permissions:
+      # Job-level permissions configuration starts here
+      contents: write  # 'write' access to repository contents
+      pull-requests: write  # 'write' access to pull requests
+    timeout-minutes: 30  # Set a timeout for the job
+    steps:
+      - name: Checkout Git Repository
+        uses: actions/checkout@6455c4b53aa27886f88e6bbc57340b037dccd1bc
+        with:
+          fetch-depth: '0' # Fetch all history for all tags and branches
+          fetch-tags: '0' # Fetch all tags
+          lfs: 'false' # Fetch all LFS objects
+      - name: Set Repository Data to Environment Variables
+        id: set_repository_data
+        run: |
+          echo "GIT_SHA=$(git rev-parse --short=7 HEAD)"                          >> $GITHUB_OUTPUT
+          echo "DATE=$(date -u +"%Y-%m-%dT%H:%M:%SZ")"                            >> $GITHUB_OUTPUT
+          echo "LAST_TAG=$(git tag --sort=committerdate | tail -1)"               >> $GITHUB_OUTPUT
+          echo "REPOSITORY_NAME=$(echo ${{ github.repository }} | cut -d'/' -f2)" >> $GITHUB_OUTPUT
+      - name: Get Latest Tag for 'Production' and Increment Patch Number
+        id: increment_version
+        run: |
+          VERSION=${{ steps.set_repository_data.outputs.LAST_TAG }}
+          echo "Split Tag Version into major.minor.patch"
+          IFS='.' read -r MAJOR MINOR PATCH <<< "$VERSION"
+          echo "Validate Tag Number"
+          if ! [[ "$MAJOR" =~ ^[0-9]+$ ]] || ! [[ "$MINOR" =~ ^[0-9]+$ ]] || ! [[ "$PATCH" =~ ^[0-9]+$ ]]; then
+            echo "Error: Invalid version format"
+            exit 1
+          fi
+          echo "Increment Patch Version to Tag"
+          NEW_PATCH=$((PATCH + 1))
+          NEW_VERSION="${MAJOR}.${MINOR}.${NEW_PATCH}"
+          echo "New version: $NEW_VERSION"
+          echo "MAIN_TAG=$NEW_VERSION" >> $GITHUB_OUTPUT
+          echo "Check if Tag Already Exists in Repository"
+          if git rev-parse "$NEW_VERSION" >/dev/null 2>&1; then
+            echo "Error: Tag $NEW_VERSION already exists"
+            exit 1
+          fi
+      - name: Setup QEMU for Buildx  # GitHub Action to install QEMU static binaries
+        uses: docker/setup-qemu-action@v3
+      - name: Setup Docker Buildx Settings
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+        with:
+          platforms: linux/amd64  # Builder node platforms options - linux/amd64, linux/arm64
+      - name: Build Docker Image and Push to GitHub Container Registry (GHCR)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc
+        id: docker_build
+        with:
+          context: .
+          file: ${{ inputs.DOCKER_FILE }}
+          push: true
+          platforms: linux/amd64  # List of target platforms for build - linux/amd64,linux/arm64
+          no-cache: ${{ inputs.DOCKER_NO_CACHE }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          build-args: |
+            OS_FROM=${{ inputs.OS_FROM }}
+            INSTALL_APT_TOOLS=${{ inputs.INSTALL_APT_TOOLS }}
+          labels: |
+            org.opencontainers.image.environment='${{ github.ref == 'refs/heads/main' && 'production' || 'development' }}'
+            org.opencontainers.image.repository.branch='${{ github.ref_name }}'
+            org.opencontainers.image.repository.tag='${{ github.ref == 'refs/heads/main' && steps.set_repository_data.outputs.LAST_TAG || steps.increment_version.outputs.MAIN_TAG }}'
+            org.opencontainers.image.commit.sha='${{ github.ref == 'refs/heads/main' && steps.set_repository_data.outputs.LAST_TAG || steps.set_repository_data.outputs.GIT_SHA }}'
+            org.opencontainers.image.commit.sha.full='${{ github.sha }}'
+            org.opencontainers.image.pipeline.number='${{ github.run_number }}'
+            org.opencontainers.image.pipeline.user.builder='${{ github.actor }}'
+            org.opencontainers.image.created.date='${{ steps.set_repository_data.outputs.DATE }}'
+            org.opencontainers.image.source=https://github.com/appdev/${{ steps.set_repository_data.outputs.REPOSITORY_NAME }}
+          # annotations: |
+          #   org.opencontainers.image.description='${{  }}'
+          tags: |
+            ghcr.io/appdev/${{ steps.set_repository_data.outputs.REPOSITORY_NAME }}:${{ github.ref == 'refs/heads/main' && 'latest' || 'dev' }}
+            ghcr.io/appdev/${{ steps.set_repository_data.outputs.REPOSITORY_NAME }}:${{ github.ref == 'refs/heads/main' && steps.set_repository_data.outputs.LAST_TAG || steps.set_repository_data.outputs.GIT_SHA }}
+      - name: Bump Tag Version and Push New Tag '${{ github.ref == 'refs/heads/main' && steps.set_repository_data.outputs.LAST_TAG }}'
+        uses: mathieudutour/github-tag-action@af99e60ce8132224b8e6ebab5023449fe256ed46
+        if: github.ref == 'refs/heads/main' && steps.increment_version.outcome ==
+          'success'
+        with:
+          github_token: ${{ secrets.TOKEN_GITHUB_PACKAGES_REGISTRY_WRITE_ACCESS }}  # Using Write Access to be able to push new tag to repository
+          tag_prefix: ''
+          custom_tag: ${{ steps.increment_version.outputs.MAIN_TAG }}
+          default_bump: false
+      - name: Login to Docker Hub for Scout
+        uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Build the image
+        run: docker build -t ${{ env.IMAGE_NAME }}:${{ env.IMAGE_TAG }} ${{ env.IMAGE_PATH }}
+      - name: Docker Scout SBOM Scanner
+        id: docker-scout
+        # if: ${{ github.event_name == 'pull_request' }}
+        uses: docker/scout-action@e7e2a72bf1485d10a58f30696b6c513b261ce4fa
+        with:
+          command: compare
+          image: ${{ env.IMAGE_NAME }}:${{ env.IMAGE_TAG }}
+          # to: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ env.COMPARE_TAG }}
+          to: ${{ env.IMAGE_COMPARE_TO }}:${{ env.IMAGE_COMPARE_TAG }}
+          ignore-unchanged: true
+          only-severities: critical,high
+          write-comment: true
+          github-token: ${{ secrets.GITHUB_TOKEN }}  # to be able to write the comment

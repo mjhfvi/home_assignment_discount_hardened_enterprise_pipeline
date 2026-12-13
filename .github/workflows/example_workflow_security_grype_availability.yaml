@@ -1,0 +1,49 @@
+---
+name: Security Grype Scanner
+on:  # yamllint disable-line rule:truthy
+  # push:  # Triggers on any push event
+  #   branches: [main]
+  # pull_request:
+  #   branches: [main]
+  # schedule:
+  #   - cron: "0 2 * * *"
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: Pull Request number
+        required: false
+        inputs: ''
+      Scan:
+        description: Scan All Helmfile in Project
+        required: false
+        default: FullScan
+        type: choice
+        options: [FullScan, CustomScan]
+  workflow_call:  # Allows this workflow to be called and reused by other workflows
+permissions: {}
+jobs:
+  build:
+    name: security-code-grype-scanner
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+      issues: write
+      pull-requests: write
+      statuses: write
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Exec Tool Command Inside Container With Mounted Volume
+        run: |-
+          # Update DB into a persistent directory
+          docker run --rm \
+            -v "$HOME/.cache/grype/db:/db" \
+            -e GRYPE_DB_CACHE_DIR=/db \
+            anchore/grype db update
+
+          # Check DB status from persistent directory
+          docker run --rm \
+            -v "$HOME/.cache/grype/db:/db" \
+            -e GRYPE_DB_CACHE_DIR=/db \
+            anchore/grype db status

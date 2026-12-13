@@ -1,0 +1,58 @@
+---
+name: Security Trivy Scanner Docker Exec Tool
+on:  # yamllint disable-line rule:truthy
+  # push:
+  #   branches: [main, master]
+  #  # paths-ignore:
+  #   #   - ''
+  # pull_request:
+  #   branches: [main, master]
+  # schedule:
+  #   - cron: "0 2 * * *"
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: Pull Request number
+        required: false
+        inputs: ''
+      Scan:
+        description: Scan All Helmfile in Project
+        required: false
+        default: FullScan
+        type: choice
+        options: [FullScan, CustomScan]
+  workflow_call:  # Allows this workflow to be called and reused by other workflows
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: testing
+  IMAGE_TAG: '00'
+  IMAGE_PATH: kubernetes/manifests/automation/gha-runner-scale-set/configurations
+  DB-REPOSITORY-PRIMARY: nexus.company.local/trivy-db
+  DB-REPOSITORY-SECONDARY: ghcr.io/aquasecurity/trivy-db
+permissions: {}
+jobs:
+  build:
+    name: security-code-trivy-docker-exec
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+      issues: write
+      pull-requests: write
+      statuses: write
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      # - name: Exec Tool Command Inside Container
+      #   run: |
+      #     docker run --rm \
+      #       alpine:3.20 \
+      #       sh -c "ls -la && echo 'Done'"
+      - name: Exec Tool Command Inside Container With Mounted Volume
+        run: |-
+          docker run --rm \
+            -v "${{ github.workspace }}:/workspace" \
+            -w /workspace \
+            -e CI=true \
+            aquasec/trivy \
+            config /workspace --db-repository ${{ env.DB-REPOSITORY-PRIMARY }} --db-repository ${{ env.DB-REPOSITORY-SECONDARY }} --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed --no-progress --format json --output trivy-report.json

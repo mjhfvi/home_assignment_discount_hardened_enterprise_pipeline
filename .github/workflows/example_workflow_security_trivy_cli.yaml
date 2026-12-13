@@ -1,0 +1,52 @@
+---
+name: Security Trivy CLI Scanner
+on:  # yamllint disable-line rule:truthy
+  # push:
+  #   branches: [main, master]
+  #  # paths-ignore:
+  #   #   - ''
+  # pull_request:
+  #   branches: [main, master]
+  #   types: [opened, synchronize]
+  # schedule:
+  #   - cron: "0 2 * * *"
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: Pull Request number
+        required: false
+        inputs: ''
+      Scan:
+        description: Scan All Helmfile in Project
+        required: false
+        default: FullScan
+        type: choice
+        options: [FullScan, CustomScan]
+  workflow_call:  # Allows this workflow to be called and reused by other workflows
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: testing
+  IMAGE_TAG: '00'
+  IMAGE_PATH: kubernetes/manifests/automation/gha-runner-scale-set/configurations
+  DB-REPOSITORY: ghcr.io/aquasecurity/trivy-db
+permissions: {}
+jobs:
+  build:
+    name: security-code-trivy-cli-scanner
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+      issues: write
+      pull-requests: write
+      statuses: write
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Install Trivy Tool
+        run: |
+          curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh
+          sudo sh -s -- -b /usr/local/bin v0.77.0
+      - name: Run Trivy CLI Scanner
+        run: |-
+          trivy fs --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed --no-progress --format json --output trivy-report.json ${{ github.workspace }} --db-repository ${{ env.DB-REPOSITORY }}
