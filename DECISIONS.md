@@ -23,7 +23,7 @@
   for 'banking environment' i need multiple option for different scenarios (disaster recovery)
   - multiple overlapping tools
   - multiple executions (github actions, docker exec, cli, hosted runner, self hosted runner)
-  - multiple databases for redundancy
+  - multiple databases for redundancy (when possible build local database downstream from source)
 
 - for legacy windows/linux vm (where ephemeral pods cannot run), find a way to separate service that can be upgraded with real legacy service
   use a self-hosted runner in a trusted network and use security policies, SSH/winrm/vault/certificates/fail2ban, firewall rules, boundary access, credential rotation and others security standards
