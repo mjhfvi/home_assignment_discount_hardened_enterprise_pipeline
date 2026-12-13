@@ -1,5 +1,7 @@
 # ​Include a DECISIONS.md file in the root of your repository answering the following three questions briefly (3–5 sentences each)
 
+## More Information about the Project in [README.md](./README.md)
+
 ​- Stale Feeds & Resilience: If the internal mirror hosting our offline vulnerability database goes down or becomes 48 hours stale,
     should your pipeline fail-open or fail-closed? Explain your reasoning for a banking environment.
 
