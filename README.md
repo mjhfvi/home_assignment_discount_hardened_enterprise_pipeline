@@ -5,7 +5,7 @@ The goal is to build a Git repository from scratch that implements a secure, aut
 
 - Assignment Details in [ASSIGNMENT.md](./documents/ASSIGNMENT.md)
 - questions and Answers Details in [ASSIGNMENT.md](./DECISIONS.md)
-- Github Action Examples in [./github/workflows](.github/workflows)
+- Github Action Examples in [.github/workflows](.github/workflows)
 - Jenkins Examples in [.jenkins/Jenkinsfile](.jenkins/Jenkinsfile)
 -
 
