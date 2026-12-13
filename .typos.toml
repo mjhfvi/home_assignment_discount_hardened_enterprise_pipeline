@@ -1,0 +1,18 @@
+[files]
+extend-exclude = [
+
+]
+
+[default]
+extend-ignore-re = [
+    # Example: ignore string which contains $0, which is used widely in tests
+    #".*\\$0.*",
+    # Example:  ignore generated content like `boxed....nner()`, `Defaul...efault`
+    #"\\w*\\.{3,4}\\w*",
+]
+
+[default.extend-words]
+aks = "aks"
+
+[default.extend-identifiers]
+#datas = "datas"
