@@ -1,0 +1,47 @@
+---
+# SPDX-License-Identifier: Apache-2.0
+apiVersion: v2
+name: postgresql
+description: PostgreSQL for Kubernetes with explicit standalone and replication modes
+type: application
+version: 2.2.2
+appVersion: '19.0'
+kubeVersion: '>=1.26.0-0'
+maintainers:
+  - name: helmforgedev
+  - name: mberlofa
+keywords: [postgresql, postgres, database, replication]
+home: https://helmforge.dev
+sources:
+  - https://github.com/helmforgedev/charts
+  - https://hub.docker.com/_/postgres
+icon: https://helmforge.dev/icons/charts/postgresql.png
+annotations:
+  artifacthub.io/changes: |
+    - kind: changed
+      description: "update upstream image to 19.0-trixie (#2342)"
+  artifacthub.io/maintainers: |
+    - name: HelmForge
+      email: berlofa@helmforge.dev
+    - name: Maicon Berlofa
+      email: maicon.berloffa@gmail.com
+  artifacthub.io/alternativeName: postgres
+  helmforge.dev/maturity: stable
+  helmforge.dev/signed: gpg+cosign
+  artifacthub.io/signKey: |
+    fingerprint: 6748042FBAD8C2E11C65E564170D55148EB88A9D
+    url: https://repo.helmforge.dev/pgp-public-key.asc
+  helmforge.dev/repository: https://repo.helmforge.dev
+  artifacthub.io/license: Apache-2.0
+  artifacthub.io/category: database
+  artifacthub.io/links: |
+    - name: Official Website
+      url: https://www.postgresql.org
+    - name: Documentation
+      url: https://helmforge.dev/docs/charts/postgresql
+    - name: Source
+      url: https://github.com/helmforgedev/charts/tree/main/charts/postgresql
+    - name: support
+      url: https://github.com/helmforgedev/charts/issues
+  artifacthub.io/recommendations: |-
+    - url: https://artifacthub.io/packages/helm/helmforge/metabase

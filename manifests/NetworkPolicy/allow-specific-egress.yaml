@@ -1,0 +1,18 @@
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-specific-egress
+  namespace: default
+spec:
+  podSelector:
+    matchLabels:
+      app: myapp
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              project: myproject
+          podSelector:
+            matchLabels:
+              role: backend

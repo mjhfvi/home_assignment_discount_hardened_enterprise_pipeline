@@ -1,0 +1,26 @@
+---
+apiVersion: v2
+name: dependency-track
+version: 2.11.0
+type: application
+appVersion: 5.2.3
+kubeVersion: '>=1.27.0-0'
+description: |-
+  Dependency-Track is an intelligent Component Analysis platform
+  that allows organizations to identify and reduce risk in the software supply chain.
+home: https://github.com/DependencyTrack/dependency-track
+sources:
+  - https://github.com/DependencyTrack/helm-charts/tree/main/charts/dependency-track
+icon: https://avatars.githubusercontent.com/u/40258585
+maintainers:
+  - name: nscuro
+    email: nscuro@protonmail.com
+    url: https://github.com/nscuro
+annotations:
+  artifacthub.io/links: |-
+    - name: Upgrade guide
+      url: https://dependencytrack.github.io/docs/next/guides/upgrading/
+    - name: Chart upgrade notes
+      url: https://github.com/DependencyTrack/helm-charts/blob/main/charts/dependency-track/UPGRADING.md
+    - name: Dependency-Track release notes
+      url: https://github.com/DependencyTrack/dependency-track/releases

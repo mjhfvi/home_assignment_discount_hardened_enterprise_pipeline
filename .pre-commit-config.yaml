@@ -88,7 +88,7 @@ repos:
         # - id: typos-docker
         name: typos (Finds and corrects spelling mistakes)
         args: ["--config", ".typos.toml", "-v"]
-        exclude: kubernetes/manifests/|kubernetes/template
+        exclude: manifests/
 
   - repo: https://github.com/lyz-code/yamlfix/
     rev: 1.19.1
