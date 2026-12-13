@@ -1,0 +1,10 @@
+./__pycache__
+./manifests
+./.git
+.github
+*.sql
+*.yml
+*.yaml
+*.md
+dockerfile
+.jenkins
